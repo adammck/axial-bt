@@ -38,6 +38,12 @@ actor ResponsiveControl: ServiceRequesting {
 
 @main enum ModelTests {
     @MainActor static func main() async throws {
+        // Applications publish command catalogs in their own order.
+        let menu = AppCommand.menuOrder([
+            AppCommand(id: "zoom10", label: "Zoom 10"), AppCommand(id: "extrude", label: "extrude"),
+            AppCommand(id: "box2", label: "Box"), AppCommand(id: "zoom2", label: "Zoom 2"), AppCommand(id: "box1", label: "Box")])
+        precondition(menu.map(\.id) == ["box1", "box2", "extrude", "zoom2", "zoom10"])
+        print("PASS: command menus are sorted by label")
         // The chart includes native and WebSocket clients, including older status
         // responses which have no web field.
         for (native, web, expected) in [(2, Optional<Int>.none, 2), (2, 0, 2), (2, 3, 5), (0, 3, 3)] {

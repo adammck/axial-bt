@@ -58,6 +58,15 @@ struct Status: Codable {
     var connectedClients: Int {clients + (web?.connections ?? 0)}
 }
 struct AppCommand: Codable, Identifiable {var id: String; var label: String}
+extension AppCommand {
+    // Applications publish catalogs in their own order; a long menu needs a predictable one.
+    static func menuOrder(_ commands: [AppCommand]) -> [AppCommand] {
+        commands.sorted {
+            let order = $0.label.localizedStandardCompare($1.label)
+            return order == .orderedAscending || (order == .orderedSame && $0.id < $1.id)
+        }
+    }
+}
 
 @MainActor final class Model: ObservableObject {
     let webSetup = WebSetupCoordinator(operations: NativeWebSetup(helper: Bundle.main.bundleURL.appendingPathComponent("Contents/Library/Helpers/axial-web-setup")))
@@ -243,7 +252,7 @@ struct AppCommand: Codable, Identifiable {var id: String; var label: String}
     }
     func loadCommands() async {
         let data = await client.request("{\"op\":\"getCommands\"}")
-        if !stopped, let value = try? JSONDecoder().decode([String: [AppCommand]].self, from: data) {commands = value}
+        if !stopped, let value = try? JSONDecoder().decode([String: [AppCommand]].self, from: data) {commands = value.mapValues(AppCommand.menuOrder)}
     }
     func editWeb(_ change: (inout WebConfiguration) -> Void) {
         guard configurationReady else {return}
